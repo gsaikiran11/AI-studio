@@ -3669,7 +3669,9 @@ export default function App() {
     const nextFeats = allRows.map((row) => {
       const p = row.feature.properties || {};
       const key = String(
-        joinBy === 'lpmNo' ? p['LP_No.'] ?? '' : p['OLD_Sy.No.'] ?? ''
+        joinBy === 'lpmNo'
+          ? p['LP_No.'] ?? p['LP_No'] ?? ''
+          : p['Old Sy.No.'] ?? p['OLD_Sy.No.'] ?? p['Survey_No'] ?? ''
       ).trim();
       const match = lookup.get(key);
       if (!match) return row.feature;
@@ -3678,12 +3680,14 @@ export default function App() {
         ...row.feature,
         properties: {
           ...p,
-          ...(match.pattadarName ? { Name: match.pattadarName } : {}),
+          ...(match.oldSurveyNo ? { 'Old Sy.No.': match.oldSurveyNo } : {}),
+          ...(match.pattadarName ? { 'Pattadar N': match.pattadarName } : {}),
           ...(match.fatherName ? { Relation_Name: match.fatherName } : {}),
-          ...(match.enjoyerName ? { Enjoyer_Name: match.enjoyerName } : {}),
-          ...(match.khataNo ? { Khata_No: match.khataNo } : {}),
-          ...(match.landNature ? { Land_Nature: match.landNature } : {}),
-          ...(match.landClassification ? { Classification: match.landClassification } : {}),
+          ...(match.enjoyerName ? { 'Enjoyeer N': match.enjoyerName } : {}),
+          ...(match.khataNo ? { 'Khata No': match.khataNo } : {}),
+          ...(match.landNature ? { Nature: match.landNature } : {}),
+          ...(match.landClassification ? { Classifica: match.landClassification } : {}),
+          ...(match.howAcquired ? { 'How Acquir': match.howAcquired } : {}),
           ...(match.extentAcres > 0 ? { 'LP Extent': match.extentAcres } : {}),
         },
       };
