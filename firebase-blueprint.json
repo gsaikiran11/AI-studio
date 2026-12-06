@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated GIS field user or supervisor profile with sharing preferences and RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name shown on GPS markers and tracker list",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address (PII, owner or admin read only)",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL from Google Auth",
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "enum": ["surveyor", "supervisor"],
+          "description": "User operational role; elevated roles require admin grant"
+        },
+        "sharingEnabled": {
+          "type": "boolean",
+          "description": "Whether the user has opted into broadcasting live GPS"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was first created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "sharingEnabled", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Trusted supervisor/admin grant document keyed by UID for multi-user GPS fleet visibility.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "label", "grantedBy", "createdAt"]
+    },
+    "LiveLocation": {
+      "title": "LiveLocation",
+      "description": "Real-time GPS telemetry document for an active field user (strictly excludes PII like email/phone).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number",
+          "description": "WGS84 Latitude [-90, 90]"
+        },
+        "lon": {
+          "type": "number",
+          "description": "WGS84 Longitude [-180, 180]"
+        },
+        "easting": {
+          "type": "number",
+          "description": "UTM Zone 43N Easting in meters"
+        },
+        "northing": {
+          "type": "number",
+          "description": "UTM Zone 43N Northing in meters"
+        },
+        "accuracyM": {
+          "type": "number",
+          "description": "Horizontal GNSS accuracy radius in meters"
+        },
+        "altitudeM": {
+          "type": "number",
+          "description": "Optional altitude in meters"
+        },
+        "headingDeg": {
+          "type": "number",
+          "description": "Optional compass heading in degrees [0, 360]"
+        },
+        "speedMps": {
+          "type": "number",
+          "description": "Optional ground speed in meters per second"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "offline"]
+        },
+        "currentLpm": {
+          "type": "string",
+          "description": "Detected cadastral parcel LP_No. at current coordinate",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "lat",
+        "lon",
+        "easting",
+        "northing",
+        "accuracyM",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "TrailPoint": {
+      "title": "TrailPoint",
+      "description": "Timestamped GPS breadcrumb coordinate recorded during field movement.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "easting": {
+          "type": "number"
+        },
+        "northing": {
+          "type": "number"
+        },
+        "accuracyM": {
+          "type": "number"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "lat", "lon", "easting", "northing", "accuracyM", "recordedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile containing verified email PII and GPS opt-in status."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Admin/Supervisor allowlist granting permission to monitor all active users on the GPS map."
+    },
+    "/live_locations/{userId}": {
+      "schema": { "$ref": "#/entities/LiveLocation" },
+      "description": "Latest live GNSS/GPS coordinate and parcel telemetry for each active user."
+    },
+    "/live_locations/{userId}/trail/{pointId}": {
+      "schema": { "$ref": "#/entities/TrailPoint" },
+      "description": "Ordered GPS breadcrumb trail points belonging to a user's live tracking session."
+    }
+  }
+}

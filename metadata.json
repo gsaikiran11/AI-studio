@@ -1,0 +1,6 @@
+{
+  "name": "Web Map Survey Pro",
+  "description": "Offline-capable QGIS-grade cadastral land survey and geospatial web application with high-performance OpenLayers rendering, exact UTM parcel subdivision, geoprocessing, attribute SQL calculator, Bhunaksha/Adangal records, and FMB print composer.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

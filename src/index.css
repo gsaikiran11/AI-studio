@@ -1,0 +1,168 @@
+@import "tailwindcss";
+@import "ol/ol.css";
+
+:root,
+[data-theme="light"] {
+  --ui-accent: #1f6feb;
+  --ui-accent-dark: #1657b0;
+  --ui-accent-soft: rgba(31, 111, 235, 0.12);
+  --ui-bg: #ffffff;
+  --ui-bg-subtle: #f5f7fa;
+  --ui-bg-hover: #eef1f5;
+  --ui-bg-active: #e6ecf5;
+  --ui-border: #d7dce3;
+  --ui-border-soft: #e9edf2;
+  --ui-border-strong: #aeb6c2;
+  --ui-text: #1d2430;
+  --ui-text-muted: #5b6472;
+  --ui-text-faint: #8b93a1;
+  --ui-canvas: #e9edf2;
+  --ui-success: #16a34a;
+  --ui-warning: #d97706;
+  --ui-danger: #dc2626;
+  --ui-shadow: 0 4px 18px rgba(16, 24, 40, 0.16);
+  --ui-shadow-sm: 0 1px 4px rgba(16, 24, 40, 0.14);
+  --ui-border-width: 1px;
+}
+
+[data-theme="dark"] {
+  --ui-accent: #38bdf8;
+  --ui-accent-dark: #0284c7;
+  --ui-accent-soft: rgba(56, 189, 248, 0.15);
+  --ui-bg: #111827;
+  --ui-bg-subtle: #1f2937;
+  --ui-bg-hover: #273549;
+  --ui-bg-active: #1e3a5f;
+  --ui-border: #334155;
+  --ui-border-soft: #1e293b;
+  --ui-border-strong: #64748b;
+  --ui-text: #f1f5f9;
+  --ui-text-muted: #94a3b8;
+  --ui-text-faint: #64748b;
+  --ui-canvas: #0b1120;
+  --ui-success: #22c55e;
+  --ui-warning: #f59e0b;
+  --ui-danger: #ef4444;
+  --ui-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --ui-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --ui-border-width: 1px;
+}
+
+[data-theme="sunlight"] {
+  --ui-accent: #0047cc;
+  --ui-accent-dark: #003399;
+  --ui-accent-soft: rgba(0, 71, 204, 0.18);
+  --ui-bg: #ffffff;
+  --ui-bg-subtle: #f1f5f9;
+  --ui-bg-hover: #e2e8f0;
+  --ui-bg-active: #dbeafe;
+  --ui-border: #0f172a;
+  --ui-border-soft: #94a3b8;
+  --ui-border-strong: #000000;
+  --ui-text: #000000;
+  --ui-text-muted: #1e293b;
+  --ui-text-faint: #334155;
+  --ui-canvas: #f8fafc;
+  --ui-success: #15803d;
+  --ui-warning: #b45309;
+  --ui-danger: #b91c1c;
+  --ui-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --ui-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --ui-border-width: 1.5px;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Plus Jakarta Sans", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
+  color: var(--ui-text);
+  background: var(--ui-canvas);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-mono-tabular {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* OpenLayers clean integration */
+.ol-viewport {
+  background: var(--ui-canvas);
+}
+
+.ol-scale-line {
+  background: var(--ui-bg) !important;
+  border: var(--ui-border-width) solid var(--ui-border) !important;
+  border-radius: 6px !important;
+  padding: 3px 6px !important;
+  bottom: 14px !important;
+  right: 14px !important;
+  left: auto !important;
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.ol-scale-line-inner {
+  border-color: var(--ui-text) !important;
+  color: var(--ui-text) !important;
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+.ol-attribution {
+  bottom: 2px !important;
+  right: 110px !important;
+  background: transparent !important;
+  font-size: 10px !important;
+}
+
+/* Custom crisp scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ui-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ui-text-muted);
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #fmb-print-sheet,
+  #fmb-print-sheet * {
+    visibility: visible;
+  }
+  #fmb-print-sheet {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+}

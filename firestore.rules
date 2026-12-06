@@ -1,0 +1,310 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -----------------------------------------------------------------------
+    // 1. Global Safety Net (Default-Deny)
+    // -----------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Reusable Security Primitives
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'gsaikiran11@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Entity Validation Blueprints
+    // -----------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'role',
+          'sharingEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'sharingEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.role in ['surveyor', 'supervisor']
+        && data.sharingEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data, adminId) {
+      return data.keys().hasAll(['uid', 'label', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'label', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == adminId
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 80
+        && isValidId(data.grantedBy)
+        && data.grantedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLiveLocation(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'lat',
+          'lon',
+          'easting',
+          'northing',
+          'accuracyM',
+          'status',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'lat',
+          'lon',
+          'easting',
+          'northing',
+          'accuracyM',
+          'altitudeM',
+          'headingDeg',
+          'speedMps',
+          'status',
+          'currentLpm',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.lat is number
+        && data.lat >= -90
+        && data.lat <= 90
+        && data.lon is number
+        && data.lon >= -180
+        && data.lon <= 180
+        && data.easting is number
+        && data.northing is number
+        && data.accuracyM is number
+        && data.accuracyM >= 0
+        && data.accuracyM <= 100000
+        && (!('altitudeM' in data) || (data.altitudeM is number && data.altitudeM >= -500 && data.altitudeM <= 20000))
+        && (!('headingDeg' in data) || (data.headingDeg is number && data.headingDeg >= 0 && data.headingDeg <= 360))
+        && (!('speedMps' in data) || (data.speedMps is number && data.speedMps >= 0 && data.speedMps <= 1000))
+        && data.status in ['active', 'paused', 'offline']
+        && (!('currentLpm' in data) || (data.currentLpm is string && data.currentLpm.size() <= 64))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrailPoint(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'lat',
+          'lon',
+          'easting',
+          'northing',
+          'accuracyM',
+          'recordedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'lat',
+          'lon',
+          'easting',
+          'northing',
+          'accuracyM',
+          'recordedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.lat is number
+        && data.lat >= -90
+        && data.lat <= 90
+        && data.lon is number
+        && data.lon >= -180
+        && data.lon <= 180
+        && data.easting is number
+        && data.northing is number
+        && data.accuracyM is number
+        && data.accuracyM >= 0
+        && data.accuracyM <= 100000
+        && data.recordedAt is timestamp;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Collection Rules
+    // -----------------------------------------------------------------------
+
+    // Private user profiles (PII protected: owner or verified admin only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'surveyor'
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'sharingEnabled',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Trusted Admin/Supervisor registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminGrant(incoming(), adminId)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // Operational Live GPS Presence (strictly no PII)
+    match /live_locations/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidLiveLocation(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidLiveLocation(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'lat',
+              'lon',
+              'easting',
+              'northing',
+              'accuracyM',
+              'altitudeM',
+              'headingDeg',
+              'speedMps',
+              'status',
+              'currentLpm',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Breadcrumb GPS trail points (Master Gate checks parent live_locations doc)
+      match /trail/{pointId} {
+        allow get: if isValidId(userId)
+          && isValidId(pointId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/live_locations/$(userId));
+
+        allow list: if isValidId(userId)
+          && (isAdmin() || isOwner(userId))
+          && exists(/databases/$(database)/documents/live_locations/$(userId));
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(pointId)
+          && isOwner(userId)
+          && isValidTrailPoint(incoming(), userId)
+          && incoming().recordedAt == request.time
+          && exists(/databases/$(database)/documents/live_locations/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(pointId)
+          && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}
